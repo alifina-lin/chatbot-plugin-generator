@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot 嵌入氣泡產生器</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',   // 淺藍背景
+                            100: '#e0f2fe',  // 淺藍框線
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',  // 天空藍亮色
+                            500: '#0ea5e9',
+                            600: '#0284c7',  // 科技藍主色
+                            700: '#0369a1',  // 深藍
+                            850: '#074e73',
+                            900: '#0c4a6e',  // 湛藍
+                            950: '#082f49',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+    
+    <style>
+        /* 訂製左上右下圓角造型 (大自然葉子風格) */
+        .leaf-rounded {
+            border-top-left-radius: 1.5rem;
+            border-bottom-right-radius: 1.5rem;
+            border-top-right-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+        }
+        
+        .leaf-rounded-sm {
+            border-top-left-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+            border-top-right-radius: 0.25rem;
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        /* 滾動條美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* 程式碼暗黑色系語法高亮樣式 */
+        .code-html-comment { color: #64748b; font-style: italic; }
+        .code-html-tag { color: #38bdf8; font-weight: 600; }
+        .code-html-string { color: #fbbf24; }
+        .code-css-selector { color: #60a5fa; font-weight: 600; }
+        .code-js-keyword { color: #f472b6; font-weight: 600; }
+
+        /* 動態收折動畫 */
+        .transition-height {
+            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-brand-50 min-h-screen text-slate-800 antialiased font-sans flex flex-col justify-between">
+
+    <!-- 頂部導航欄 -->
+    <nav class="bg-white border-b border-brand-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 leaf-rounded bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-200">
+                    <i class="fa-solid fa-wand-magic-sparkles text-lg animate-pulse text-brand-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-brand-900 leading-tight">Chatbot 嵌入氣泡產生器</h1>
+                    <p class="text-xs text-brand-500 font-medium font-sans">簡單四步驟 • 智能客服立即就位</p>
+                </div>
+            </div>
+            <div class="hidden sm:flex items-center gap-4 text-xs font-bold text-brand-600">
+                <span class="px-3 py-1 bg-brand-100 text-brand-700 leaf-rounded-sm border border-brand-200 flex items-center gap-1.5 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
+                    <span>Live Tech Customizer</span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要工作區 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側卡片式 Stack 收合控制台 (5欄) -->
+            <div class="lg:col-span-5 space-y-3" id="steps-accordion">
+                
+                <!-- STEP 1: Chatbot 網址 -->
+                <div class="bg-white border border-brand-100 leaf-rounded shadow-sm overflow-hidden transition-all duration-300">
+                    <button type="button" onclick="toggleStep(1)" id="step-header-1" class="w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-brand-600 text-white">
+                        <span class="flex items-center gap-2">
+                            <span class="bg-brand-300 text-brand-950 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black">1</span>
+                            <span> Chatbot 連結網址</span>
+                        </span>
+                        <i id="step-arrow-1" class="fa-solid fa-chevron-down transition-transform duration-300 rotate-180"></i>
+                    </button>
+                    <div id="step-content-1" class="p-5 space-y-4">
+                        <div class="space-y-1.5">
+                            <label for="chatbot-url" class="block text-xs font-bold text-brand-700">請輸入您的Chatbot網址：</label>
+                            <div class="relative rounded-lg shadow-sm">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-brand-400">
+                                    <i class="fa-solid fa-link text-xs"></i>
+                                </div>
+                                <input type="url" id="chatbot-url" 
+                                    class="block w-full pl-9 pr-3 py-2.5 bg-brand-50 border border-brand-200 leaf-rounded-sm focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-xs transition font-semibold"
+                                    placeholder="https://support.video.nccu.edu.tw/ai/QAservice" 
+                                    value="https://support.video.nccu.edu.tw/ai/QAservice">
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-1">
+                            <button type="button" onclick="toggleStep(2)" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs leaf-rounded shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                                <span>下一步</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: 展現模式 -->
+                <div class="bg-white border border-brand-100 leaf-rounded shadow-sm overflow-hidden transition-all duration-300">
+                    <button type="button" onclick="toggleStep(2)" id="step-header-2" class="w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-white text-brand-900">
+                        <span class="flex items-center gap-2">
+                            <span class="bg-brand-200 text-brand-800 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black" id="step-badge-2">2</span>
+                            <span>展現模式</span>
+                        </span>
+                        <i id="step-arrow-2" class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div id="step-content-2" class="p-5 space-y-4 hidden">
+                        <div class="grid grid-cols-2 gap-3">
+                            <!-- 模式 A -->
+                            <label class="relative flex flex-col p-3 bg-white border border-brand-100 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all opacity-60" id="label-mode-a">
+                                <input type="radio" name="display-mode" value="A" id="mode-a" class="sr-only">
+                                <span class="text-xs font-extrabold text-brand-900 mb-1 flex items-center gap-1.5">
+                                    <i class="fa-regular fa-window-restore text-brand-600 text-[10px]"></i>
+                                    A. 點開即現對話框
+                                </span>
+                                <span class="text-[10px] text-brand-600 leading-snug">點擊右下角圖示浮現對話視窗</span>
+                            </label>
+                            <!-- 模式 B (預設) -->
+                            <label class="relative flex flex-col p-3 bg-white border-2 border-brand-600 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all" id="label-mode-b">
+                                <input type="radio" name="display-mode" value="B" id="mode-b" class="sr-only" checked>
+                                <span class="text-xs font-extrabold text-brand-900 mb-1 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-brand-600 text-[10px]"></i>
+                                    B. 點擊後跳新頁
+                                </span>
+                                <span class="text-[10px] text-brand-600 leading-snug">點擊後在新分頁開啟Chatbot</span>
+                            </label>
+                        </div>
+
+                        <!-- STEP 2-1: 懸停文字 (選 A 才出現) -->
+                        <div id="step-2-1-container" class="transition-height max-h-0 opacity-0 overflow-hidden space-y-1">
+                            <div class="bg-brand-50 border border-brand-200 p-3.5 leaf-rounded-sm space-y-2">
+                                <label for="hover-text" class="block text-xs font-extrabold text-brand-950 flex items-center gap-1.5">
+                                    <i class="fa-regular fa-comment-dots text-sm text-brand-600"></i>
+                                    <span>Step2-1. 滑鼠懸停顯示文字</span>
+                                </label>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" id="hover-text" 
+                                        class="block w-full px-3 py-2 bg-white border border-brand-200 leaf-rounded-sm focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-xs transition font-extrabold text-brand-900"
+                                        placeholder="問問題" 
+                                        value="問問題">
+                                    <button type="button" id="btn-save-hover-text" class="shrink-0 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs leaf-rounded-sm shadow-sm transition flex items-center justify-center gap-1 active:scale-95">
+                                        <i class="fa-solid fa-check"></i>
+                                        <span>儲存並套用</span>
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-brand-600 font-medium">TIP：變更文字後，請務必點擊【儲存並套用】按鈕，設定才會生效。</p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between pt-2">
+                            <button type="button" onclick="toggleStep(1)" class="px-3.5 py-2 border border-brand-300 text-brand-700 hover:bg-white font-extrabold text-xs leaf-rounded-sm transition flex items-center gap-1 active:scale-95">
+                                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                <span>上一步</span>
+                            </button>
+                            <button type="button" onclick="toggleStep(3)" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs leaf-rounded shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                                <span>下一步</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: 圖示與外觀設計 -->
+                <div class="bg-white border border-brand-100 leaf-rounded shadow-sm overflow-hidden transition-all duration-300">
+                    <button type="button" onclick="toggleStep(3)" id="step-header-3" class="w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-white text-brand-900">
+                        <span class="flex items-center gap-2">
+                            <span class="bg-brand-200 text-brand-800 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black" id="step-badge-3">3</span>
+                            <span>圖示與外觀</span>
+                        </span>
+                        <i id="step-arrow-3" class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div id="step-content-3" class="p-5 space-y-4 hidden">
+                        
+                        <!-- 3-1. 選取按鈕圖示 (同一排放置，不帶說明文字) -->
+                        <div class="space-y-1.5">
+                            <span class="block text-xs font-bold text-brand-800 flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
+                                <span>3-1. 選取按鈕圖示</span>
+                            </span>
+                            <div class="grid grid-cols-6 gap-1.5">
+                                <!-- 圖示 1: 對話氣泡 -->
+                                <button type="button" onclick="selectIcon('bubble')" id="btn-icon-bubble" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="對話氣泡">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 15.17V4h16v12z"/>
+                                    </svg>
+                                </button>
+                                <!-- 圖示 2: 智慧助理 -->
+                                <button type="button" onclick="selectIcon('agent')" id="btn-icon-agent" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="智慧助理">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M9.5 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zm0 1.8c-3 0-6.5 1.5-6.5 4.2V19h10.2c-.1-.3-.2-.7-.2-1.1c0-1.7.8-3.1 2-4.1c-1.5-.6-3.5-1-5.5-1z"/>
+                                        <circle cx="17.2" cy="16.2" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                                        <line x1="19.3" y1="18.3" x2="21.4" y2="20.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                                <!-- 圖示 3: i 符號 (替換原清新綠葉) -->
+                                <button type="button" onclick="selectIcon('info')" id="btn-icon-info" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="資訊">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                                    </svg>
+                                </button>
+                                <!-- 圖示 4: 星光魔法 -->
+                                <button type="button" onclick="selectIcon('sparkle')" id="btn-icon-sparkle" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="星光">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M9 4L11.5 9.5L17 12L11.5 14.5L9 20L6.5 14.5L1 12L6.5 9.5L9 4ZM19 15L20.2 17.8L23 19L20.2 20.2L19 23L17.8 20.2L15 19L17.8 17.8L19 15ZM19 1L20.2 3.8L23 5L20.2 6.2L19 9L17.8 6.2L15 5L17.8 3.8L19 1Z"/>
+                                    </svg>
+                                </button>
+                                <!-- 圖示 5: 機器人頭像 (新) -->
+                                <button type="button" onclick="selectIcon('robot')" id="btn-icon-robot" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="智能客服">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M19 11h-1.1c-.4-2.2-2.2-3.9-4.4-4.3V5h1c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1h-4c-.6 0-1 .4-1 1v1c0 .6.4 1 1 1h1v1.7c-2.2.4-4 2.1-4.4 4.3H5c-.6 0-1 .4-1 1v2c0 .6.4 1 1 1h1.1c.4 2.2 2.2 3.9 4.4 4.3V21c0 .6.4 1 1 1h2c.6 0 1-.4 1-1v-2.7c2.2-.4 4-2.1 4.4-4.3H19c.6 0 1-.4 1-1v-2c0-.6-.4-1-1-1zm-11 3c-.6 0-1-.4-1-1v-1c0-.6.4-1 1-1s1.4.4 1 1v1c0 .6-.4 1-1 1zm8 0c-.6 0-1-.4-1-1v-1c0-.6.4-1 1-1s1 .4 1 1v1c0 .6-.4 1-1 1z"/>
+                                    </svg>
+                                </button>
+                                <!-- 圖示 6: 客服耳機 (新) -->
+                                <button type="button" onclick="selectIcon('support')" id="btn-icon-support" class="icon-selector-btn py-3.5 bg-brand-50 border border-brand-100 leaf-rounded-sm flex items-center justify-center text-brand-600 hover:bg-brand-100/50 transition" title="專屬支援">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3-2. 選取色彩計畫 (恢復成第一版高級漸層五色組) -->
+                        <div class="space-y-1.5 border-t border-brand-50 pt-3">
+                            <span class="block text-xs font-bold text-brand-800 flex items-center justify-between">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
+                                    <span>3-2. 挑選色彩計畫</span>
+                                </span>
+                                <button type="button" onclick="toggleCustomColor(true)" class="text-[10px] font-extrabold text-brand-600 hover:text-brand-800 transition underline decoration-dotted" id="btn-custom-toggle">
+                                    <i class="fa-solid fa-palette mr-0.5"></i>自訂專屬色彩
+                                </button>
+                            </span>
+                            
+                            <div class="grid grid-cols-2 gap-2" id="preset-grid">
+                                <button type="button" onclick="applyPreset('orange')" class="preset-btn p-2 bg-white border border-brand-100 leaf-rounded-sm text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95" id="preset-orange">
+                                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-[#ffb347] to-[#ff7a00] border border-white shadow-sm"></span>
+                                    暖心活力橘
+                                </button>
+                                <button type="button" onclick="applyPreset('blue')" class="preset-btn p-2 bg-white border border-brand-100 leaf-rounded-sm text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95" id="preset-blue">
+                                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-[#60a5fa] to-[#2563eb] border border-white shadow-sm"></span>
+                                    極致科技藍
+                                </button>
+                                <button type="button" onclick="applyPreset('emerald')" class="preset-btn p-2 bg-white border border-brand-100 leaf-rounded-sm text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95" id="preset-emerald">
+                                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-[#34d399] to-[#059669] border border-white shadow-sm"></span>
+                                    清新極光綠
+                                </button>
+                                <button type="button" onclick="applyPreset('purple')" class="preset-btn p-2 bg-white border border-brand-100 leaf-rounded-sm text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95" id="preset-purple">
+                                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-[#c084fc] to-[#7c3aed] border border-white shadow-sm"></span>
+                                    絢麗迷紫
+                                </button>
+                                <button type="button" onclick="applyPreset('dark')" class="preset-btn p-2 bg-white border border-brand-100 leaf-rounded-sm text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95" id="preset-dark">
+                                    <span class="w-4 h-4 rounded-full bg-gradient-to-r from-[#4b5563] to-[#111827] border border-white shadow-sm"></span>
+                                    時尚深碳黑
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 自訂顏色選擇器面板 -->
+                        <div id="color-picker-container" class="space-y-3 bg-brand-50 p-3.5 leaf-rounded-sm border border-brand-200 hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[9px] font-extrabold text-brand-800 uppercase tracking-wider">自訂漸層色調</span>
+                                <button type="button" onclick="toggleCustomColor(false)" class="text-[9px] text-brand-500 hover:text-brand-700 font-bold"><i class="fa-solid fa-xmark"></i> 關閉自訂</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="space-y-1" id="color-start-group">
+                                    <label for="color-start" class="block text-[10px] font-bold text-brand-600" id="color-start-label">漸層起始色</label>
+                                    <div class="flex items-center gap-1.5 bg-white p-1.5 border border-brand-200 leaf-rounded-sm">
+                                        <input type="color" id="color-start" class="w-6 h-6 border-0 cursor-pointer rounded" value="#ffb347">
+                                        <input type="text" id="color-start-text" class="w-full text-xs font-mono border-0 focus:ring-0 p-0 text-center text-slate-700" value="#FFB347">
+                                    </div>
+                                </div>
+                                <div class="space-y-1" id="color-end-group">
+                                    <label for="color-end" class="block text-[10px] font-bold text-brand-600">漸層終點色</label>
+                                    <div class="flex items-center gap-1.5 bg-white p-1.5 border border-brand-200 leaf-rounded-sm">
+                                        <input type="color" id="color-end" class="w-6 h-6 border-0 cursor-pointer rounded" value="#ff7a00">
+                                        <input type="text" id="color-end-text" class="w-full text-xs font-mono border-0 focus:ring-0 p-0 text-center text-slate-700" value="#FF7A00">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between pt-2">
+                            <button type="button" onclick="toggleStep(2)" class="px-3.5 py-2 border border-brand-300 text-brand-700 hover:bg-white font-extrabold text-xs leaf-rounded-sm transition flex items-center gap-1 active:scale-95">
+                                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                <span>上一步</span>
+                            </button>
+                            <button type="button" onclick="toggleStep(4)" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs leaf-rounded shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                                <span>下一步</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4: 預覽與安裝 -->
+                <div class="bg-white border border-brand-100 leaf-rounded shadow-sm overflow-hidden transition-all duration-300">
+                    <button type="button" onclick="toggleStep(4)" id="step-header-4" class="w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-white text-brand-900">
+                        <span class="flex items-center gap-2">
+                            <span class="bg-brand-200 text-brand-800 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black" id="step-badge-4">4</span>
+                            <span>Step4. 預覽 & 安裝說明</span>
+                        </span>
+                        <i id="step-arrow-4" class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div id="step-content-4" class="p-5 space-y-4 hidden">
+                        <div class="bg-brand-50 border border-brand-200 p-4 leaf-rounded-sm space-y-3.5 text-xs text-brand-900 leading-relaxed">
+                            <div class="flex items-start gap-2.5">
+                                <div class="w-5.5 h-5.5 rounded-full bg-brand-100 flex items-center justify-center shrink-0 text-brand-700">
+                                    <i class="fa-solid fa-display text-[9px]"></i>
+                                </div>
+                                <p class="leading-normal">
+                                    <strong class="text-brand-950 font-black text-sm block mb-0.5">安裝說明</strong>
+                                    <ol class="list-decimal list-inside text-[11px] text-brand-800 space-y-2 pl-1 leading-normal">
+                                        <li>點擊「<span class="font-bold text-brand-950">嵌入程式碼 (HTML)</span>」分頁。</li>
+                                        <li>點擊「<span class="font-bold text-brand-950">複製程式碼</span>」按鈕，複製完整 HTML 碼。</li>
+                                        <li>貼到您官網 HTML 檔案中的 <code class="bg-brand-100 px-1 py-0.5 rounded font-mono text-[10px] font-bold text-brand-900">&lt;/body&gt;</code> 前即可。</li>
+                                    </ol>
+                                    
+                                </p>
+                            </div>
+                            
+                            <div class="flex items-start gap-2.5 bg-sky-50 border border-brand-200 p-3.5 leaf-rounded-sm">
+                                <div class="w-5.5 h-5.5 rounded-full bg-brand-100 flex items-center justify-center shrink-0 text-brand-700">
+                                    <i class="fa-solid fa-circle-exclamation text-[10px]"></i>
+                                </div>
+                                <p class="leading-normal text-[10px] text-brand-900">
+                                    <strong class="font-extrabold text-brand-950 block mb-0.5">右側「即時預覽」是部署在您網站時的真實互動與樣貌。</strong>
+                                    您可以隨時在右側進行滑鼠懸停 (Hover) 或點擊展開測試。
+                                </p>
+                            </div>
+
+                            
+                        </div>
+
+                        <div class="flex justify-between items-center pt-2">
+                            <button type="button" onclick="toggleStep(3)" class="px-3.5 py-2 border border-brand-300 text-brand-700 hover:bg-white font-extrabold text-xs leaf-rounded-sm transition flex items-center gap-1 active:scale-95">
+                                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                <span>上一步</span>
+                            </button>
+                            
+                            <button type="button" onclick="switchTab('code')" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs leaf-rounded shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                                <span>前往複製程式碼</span>
+                                <i class="fa-solid fa-code text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 右側即時預覽與產出代碼 (7欄) -->
+            <div class="lg:col-span-7 flex flex-col space-y-4">
+                
+                <!-- 控制 Tab 按鈕 -->
+                <div class="bg-white p-1 border border-brand-100 leaf-rounded shadow-sm flex gap-2">
+                    <button id="tab-preview-btn" onclick="switchTab('preview')" class="flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all bg-brand-600 text-white shadow-md shadow-brand-100">
+                        <i class="fa-solid fa-display text-[11px]"></i>
+                        <span>即時預覽</span>
+                    </button>
+                    <button id="tab-code-btn" onclick="switchTab('code')" class="flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all text-brand-600 hover:text-brand-900 hover:bg-brand-50/50">
+                        <i class="fa-solid fa-code text-[11px]"></i>
+                        <span>嵌入程式碼 (HTML)</span>
+                    </button>
+                </div>
+
+                <!-- 內容一：官網模擬沙盒預覽 -->
+                <div id="tab-preview-content" class="space-y-3">
+                    <div class="bg-white leaf-rounded border border-brand-100 shadow-sm overflow-hidden flex flex-col">
+                        
+                        <!-- 模擬瀏覽器標題欄 -->
+                        <div class="bg-slate-100/60 border-b border-brand-100 px-4 py-2.5 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#f87171]"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24]"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#34d399]"></span>
+                            </div>
+                            <div class="bg-white border border-brand-100 px-8 py-0.5 rounded text-brand-400 font-mono w-2/3 max-w-sm truncate text-center shadow-inner flex items-center justify-center gap-1 text-[10px]">
+                                <i class="fa-solid fa-lock text-[9px] text-brand-600"></i>
+                                <span>https://yourwebsite.com/preview-sandbox</span>
+                            </div>
+                            <div class="flex gap-2 text-brand-400">
+                                <button onclick="reloadPreview()" class="hover:text-brand-600 transition" title="重新整理預覽網頁">
+                                    <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 預覽沙盒 iframe 容器 -->
+                        <div class="relative bg-slate-50" style="height: 440px;">
+                            <iframe id="preview-sandbox" class="w-full h-full border-none" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 內容二：程式碼輸出與一鍵拷貝 (完整不裁切呈現) -->
+                <div id="tab-code-content" class="space-y-3 hidden">
+                    <div class="bg-[#0f172a] leaf-rounded shadow-lg border border-slate-800 overflow-hidden flex flex-col">
+                        
+                        <!-- 程式碼面板控制列 -->
+                        <div class="bg-[#1e293b] border-b border-slate-700 px-5 py-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-400"></span>
+                                <span class="text-[11px] font-mono font-bold text-slate-300">chatbot-embedded.html</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="copyToClipboard()" class="bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11px] px-3 py-1.5 leaf-rounded-sm flex items-center gap-1 transition active:scale-95 shadow-md shadow-brand-950/50">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>複製程式碼</span>
+                                </button>
+                                <button onclick="downloadHtml()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-[11px] px-3 py-1.5 leaf-rounded-sm flex items-center gap-1 transition active:scale-95">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span>下載檔案</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 程式碼主體 (修復成顯示完整、允許自由滾動且高度寬度自適應的程式碼展示區) -->
+                        <div class="p-5 overflow-auto max-h-[480px] font-mono text-[11px] leading-relaxed text-slate-200">
+                            <pre class="whitespace-pre overflow-x-auto select-text"><code id="code-output-text" class="block w-full"></code></pre>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 彈出通知容器 (Custom Toasts) -->
+    <div id="toast-container" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 flex flex-col gap-2 z-[99999]"></div>
+
+    <!-- 頁腳 -->
+    <footer class="bg-white border-t border-brand-100 py-3 text-center text-[10px] text-brand-500 font-medium">
+        Chatbot 氣泡生成系統 &bull; 政大行政AI競賽 &bull; &copy; 2026
+    </footer>
+
+    <!-- 核心 JS 邏輯 -->
+    <script>
+        // 第一版高級漸層五色計畫 (完全復原)
+        const PRESETS = {
+            orange: { start: '#ffb347', end: '#ff7a00', name: '暖心活力橘' },
+            blue: { start: '#60a5fa', end: '#2563eb', name: '極致科技藍' },
+            emerald: { start: '#34d399', end: '#059669', name: '清新極光綠' },
+            purple: { start: '#c084fc', end: '#7c3aed', name: '絢麗迷紫' },
+            dark: { start: '#4b5563', end: '#111827', name: '時尚深碳黑' }
+        };
+
+        // 6 組符合 Chatbot 場景的精緻 SVG 圖示 (無多餘文字)
+        const ICONS = {
+            bubble: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 15.17V4h16v12z"/></svg>`,
+            agent: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zm0 1.8c-3 0-6.5 1.5-6.5 4.2V19h10.2c-.1-.3-.2-.7-.2-1.1c0-1.7.8-3.1 2-4.1c-1.5-.6-3.5-1-5.5-1z"/><circle cx="17.2" cy="16.2" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="19.3" y1="18.3" x2="21.4" y2="20.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+            info: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`,
+            sparkle: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L11.5 9.5L17 12L11.5 14.5L9 20L6.5 14.5L1 12L6.5 9.5L9 4ZM19 15L20.2 17.8L23 19L20.2 20.2L19 23L17.8 20.2L15 19L17.8 17.8L19 15ZM19 1L20.2 3.8L23 5L20.2 6.2L19 9L17.8 6.2L15 5L17.8 3.8L19 1Z"/></svg>`,
+            robot: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.1c-.4-2.2-2.2-3.9-4.4-4.3V5h1c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1h-4c-.6 0-1 .4-1 1v1c0 .6.4 1 1 1h1v1.7c-2.2.4-4 2.1-4.4 4.3H5c-.6 0-1 .4-1 1v2c0 .6.4 1 1 1h1.1c.4 2.2 2.2 3.9 4.4 4.3V21c0 .6.4 1 1 1h2c.6 0 1-.4 1-1v-2.7c2.2-.4 4-2.1 4.4-4.3H19c.6 0 1-.4 1-1v-2c0-.6-.4-1-1-1zm-11 3c-.6 0-1-.4-1-1v-1c0-.6.4-1 1-1s1.4.4 1 1v1c0 .6-.4 1-1 1zm8 0c-.6 0-1-.4-1-1v-1c0-.6.4-1 1-1s1 .4 1 1v1c0 .6-.4 1-1 1z"/></svg>`,
+            support: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z"/></svg>`
+        };
+
+        let currentPreset = 'orange';
+        let currentIconKey = 'bubble';
+        let customColorMode = false;
+        let activeTab = 'preview';
+        let savedHoverText = "問問題"; // 儲存專用的懸停文字狀態
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initEventHandlers();
+            selectIcon('bubble');
+            applyPreset('orange');
+            
+            // 同步初始文字
+            const hoverInput = document.getElementById('hover-text');
+            if (hoverInput) {
+                savedHoverText = hoverInput.value.trim() || "問問題";
+            }
+
+            updateModeUI();
+            toggleStep(1); // 預設開啟 Step 1
+        });
+
+        // 摺疊面板切換函數 (Accordion/Stack Collapse Logic)
+        function toggleStep(stepNum) {
+            for (let i = 1; i <= 4; i++) {
+                const content = document.getElementById(`step-content-${i}`);
+                const header = document.getElementById(`step-header-${i}`);
+                const arrow = document.getElementById(`step-arrow-${i}`);
+                const badge = document.getElementById(`step-badge-${i}`);
+
+                if (i === stepNum) {
+                    content.classList.remove('hidden');
+                    header.className = "w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-brand-600 text-white";
+                    if (arrow) arrow.className = "fa-solid fa-chevron-down transition-transform duration-300 rotate-180";
+                    if (badge) {
+                        badge.className = "bg-brand-300 text-brand-950 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black";
+                    }
+                } else {
+                    content.classList.add('hidden');
+                    header.className = "w-full text-left px-5 py-4 flex items-center justify-between font-extrabold text-sm transition-all bg-white text-brand-900 hover:bg-brand-50/50";
+                    if (arrow) arrow.className = "fa-solid fa-chevron-down transition-transform duration-300 rotate-0";
+                    if (badge) {
+                        badge.className = "bg-brand-200 text-brand-800 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black";
+                    }
+                }
+            }
+        }
+
+        // 監聽修改以進行即時更新 (移除 'hover-text' 以防止即時更新)
+        function initEventHandlers() {
+            const inputs = ['chatbot-url', 'color-start', 'color-end', 'color-start-text', 'color-end-text'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', (e) => {
+                        // 同步自訂色彩
+                        if (id === 'color-start') document.getElementById('color-start-text').value = e.target.value.toUpperCase();
+                        if (id === 'color-end') document.getElementById('color-end-text').value = e.target.value.toUpperCase();
+                        if (id === 'color-start-text') {
+                            if (/^#[0-9A-F]{6}$/i.test(e.target.value)) document.getElementById('color-start').value = e.target.value;
+                        }
+                        if (id === 'color-end-text') {
+                            if (/^#[0-9A-F]{6}$/i.test(e.target.value)) document.getElementById('color-end').value = e.target.value;
+                        }
+                        
+                        if (id.startsWith('color-')) {
+                            selectPresetButton('custom');
+                        }
+                        updateWidget();
+                    });
+                }
+            });
+
+            // 為 2-1 儲存套用按鈕綁定專屬點擊事件
+            const saveBtn = document.getElementById('btn-save-hover-text');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    const inputVal = document.getElementById('hover-text').value.trim();
+                    savedHoverText = inputVal || "問問題";
+                    updateWidget();
+                    showToast('💾 懸停文字設定儲存成功，已更新至預覽區！', 'success');
+                });
+            }
+
+            // 模式切換監聽 (A 模式或 B 模式)
+            document.querySelectorAll('input[name="display-mode"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    updateModeUI();
+                    updateWidget();
+                });
+            });
+        }
+
+        // 當模式切換時，更新 A 專屬懸停文字欄位之隱現 & 切換卡片高亮樣式
+        function updateModeUI() {
+            const isModeA = document.getElementById('mode-a').checked;
+            const container = document.getElementById('step-2-1-container');
+            const labelA = document.getElementById('label-mode-a');
+            const labelB = document.getElementById('label-mode-b');
+
+            if (isModeA) {
+                labelA.className = "relative flex flex-col p-3 bg-white border-2 border-brand-600 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all";
+                labelB.className = "relative flex flex-col p-3 bg-white border border-brand-100 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all opacity-60";
+                
+                // 動態展示 Step 2-1 展開
+                container.style.maxHeight = '150px';
+                container.classList.remove('opacity-0');
+            } else {
+                labelB.className = "relative flex flex-col p-3 bg-white border-2 border-brand-600 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all";
+                labelA.className = "relative flex flex-col p-3 bg-white border border-brand-100 leaf-rounded-sm cursor-pointer hover:bg-brand-50/50 transition-all opacity-60";
+                
+                // 動態隱藏 Step 2-1
+                container.style.maxHeight = '0px';
+                container.classList.add('opacity-0');
+            }
+        }
+
+        // 圖示選取邏輯
+        function selectIcon(iconKey) {
+            currentIconKey = iconKey;
+            document.querySelectorAll('.icon-selector-btn').forEach(btn => {
+                btn.classList.remove('border-brand-600', 'bg-brand-100/50', 'text-brand-800');
+                btn.classList.add('border-brand-100', 'bg-brand-50', 'text-brand-600');
+            });
+            const targetBtn = document.getElementById(`btn-icon-${iconKey}`);
+            if (targetBtn) {
+                targetBtn.classList.add('border-brand-600', 'bg-brand-100/50', 'text-brand-800');
+            }
+            updateWidget();
+        }
+
+        // 套用預設顏色範本
+        function applyPreset(themeKey) {
+            currentPreset = themeKey;
+            customColorMode = false;
+            selectPresetButton(themeKey);
+
+            if (themeKey !== 'custom') {
+                const preset = PRESETS[themeKey];
+                document.getElementById('color-start').value = preset.start;
+                document.getElementById('color-start-text').value = preset.start.toUpperCase();
+                document.getElementById('color-end').value = preset.end;
+                document.getElementById('color-end-text').value = preset.end.toUpperCase();
+                document.getElementById('color-picker-container').classList.add('hidden');
+            } else {
+                document.getElementById('color-picker-container').classList.remove('hidden');
+            }
+            updateWidget();
+        }
+
+        // 控制預設按鈕的外觀
+        function selectPresetButton(themeKey) {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.remove('border-brand-600', 'bg-brand-100/60');
+            });
+            const activeBtn = document.getElementById(`preset-${themeKey}`);
+            if (activeBtn) {
+                activeBtn.classList.add('border-brand-600', 'bg-brand-100/60');
+            }
+        }
+
+        // 開關自訂調色盤
+        function toggleCustomColor(show) {
+            if (show) {
+                applyPreset('custom');
+            } else {
+                applyPreset('orange');
+            }
+        }
+
+        // 色彩計算與轉換工具
+        function hexToRgb(hex) {
+            const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+            const fullHex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : null;
+        }
+
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        function darkenColor(hex, percent) {
+            const rgb = hexToRgb(hex);
+            if (!rgb) return hex;
+            const r = Math.max(0, Math.floor(rgb.r * (1 - percent)));
+            const g = Math.max(0, Math.floor(rgb.g * (1 - percent)));
+            const b = Math.max(0, Math.floor(rgb.b * (1 - percent)));
+            return rgbToHex(r, g, b);
+        }
+
+        function hexToRgbString(hex, alpha) {
+            const rgb = hexToRgb(hex);
+            if (!rgb) return `rgba(0,0,0,${alpha})`;
+            return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+        }
+
+        // 切換主控制面板分頁
+        function switchTab(tab) {
+            activeTab = tab;
+            const previewBtn = document.getElementById('tab-preview-btn');
+            const codeBtn = document.getElementById('tab-code-btn');
+            const previewContent = document.getElementById('tab-preview-content');
+            const codeContent = document.getElementById('tab-code-content');
+
+            if (tab === 'preview') {
+                previewBtn.className = "flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all bg-brand-600 text-white shadow-md shadow-brand-100";
+                codeBtn.className = "flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all text-brand-600 hover:text-brand-900 hover:bg-brand-50/50";
+                previewContent.classList.remove('hidden');
+                codeContent.classList.add('hidden');
+                updateWidget();
+            } else {
+                codeBtn.className = "flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all bg-brand-600 text-white shadow-md shadow-brand-100";
+                previewBtn.className = "flex-1 py-2.5 px-4 leaf-rounded text-xs font-extrabold flex items-center justify-center gap-2 transition-all text-brand-600 hover:text-brand-900 hover:bg-brand-50/50";
+                codeContent.classList.remove('hidden');
+                previewContent.classList.add('hidden');
+            }
+        }
+
+        // 將字串安全地轉為可放入 HTML 屬性/文字內容的形式，避免使用者輸入的雙引號、角括號等破壞或注入產出碼
+        function escapeForHtmlOutput(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 將字串安全地轉為可放入產出碼中 <script> 內 JS 字串常值的形式，避免破壞字串邊界或提前結束 <script>
+        function escapeForJsString(str) {
+            return String(str)
+                .replace(/\\/g, '\\\\')
+                .replace(/"/g, '\\"')
+                .replace(/</g, '\\x3C')
+                .replace(/\r?\n/g, '\\n');
+        }
+
+        // 生成目標氣泡 HTML 原始碼 (完全不改動範本 A、B 本體結構與固定數值，僅動態套入參數與 SVGs)
+        function buildWidgetHtml() {
+            const urlInput = document.getElementById('chatbot-url').value.trim();
+            const chatbotUrl = urlInput || "https://support.video.nccu.edu.tw/ai/QAservice";
+            const hoverText = savedHoverText; // 採用經過手動點擊儲存的懸停文字
+            const isModeA = document.getElementById('mode-a').checked;
+
+            // 供插入 HTML 屬性/文字內容使用的安全轉義版本 (防止使用者輸入破壞或注入產出碼)
+            const safeChatbotUrl = escapeForHtmlOutput(chatbotUrl);
+            const safeHoverText = escapeForHtmlOutput(hoverText);
+
+            const colorStart = document.getElementById('color-start').value;
+            const colorEnd = document.getElementById('color-end').value;
+
+            // 準備 SVG 按鈕內容
+            const selectedSvgContent = ICONS[currentIconKey];
+
+            if (isModeA) {
+                // A 模式：彈出對話視窗 (完全原封不動復原範本 A，僅進行動態變數套入)
+                const shadowColor = hexToRgbString(colorEnd, 0.35);
+                const shadowHoverColor = hexToRgbString(colorEnd, 0.45);
+                const activeColor = darkenColor(colorEnd, 0.2);
+
+                return `<style>
+
+   /* 視覺上隱藏但保留可鍵盤操作性 (Tab 可聚焦、Space 可切換)，取代 display:none */
+   #chat-logic {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* 鍵盤聚焦時，於觸發按鈕顯示可視化外框，方便鍵盤/螢幕報讀器使用者辨識焦點位置 */
+    #chat-logic:focus-visible ~ .chat-trigger .chat-icon-circle {
+        outline: 2px solid #2563eb;
+        outline-offset: 3px;
+    }
+
+    /* 右下角圖標容器 */
+    .chat-trigger {
+        position: fixed;
+        bottom: 25px;
+        right: 25px;
+        z-index: 10000;
+        cursor: pointer;
+        user-select: none;
+        font-family: "Microsoft JhengHei", sans-serif;
+        display: block; 
+    }
+
+    /* 圖標本體與動畫 */
+    .chat-icon-circle {
+        width: 65px;
+        height: 65px;
+        background: linear-gradient(135deg, ${colorStart}, ${colorEnd});
+        border-radius: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        box-shadow: 0 4px 15px ${shadowColor};
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        animation: bounce-subtle 3s ease-in-out infinite;
+        overflow: hidden;
+        padding: 0 15px;
+        box-sizing: border-box;
+    }
+
+    /* 懸停效果：變成長條狀 */
+    .chat-trigger:hover .chat-icon-circle {
+        width: 180px;
+        transform: scale(1.02);
+        box-shadow: 0 6px 20px ${shadowHoverColor};
+        animation-play-state: paused;
+    }
+
+    /* 文字樣式 */
+    .chat-text {
+        white-space: nowrap;
+        font-weight: bold;
+        font-size: 18px;
+        opacity: 0;
+        max-width: 0;
+        transition: all 0.3s ease;
+        margin-left: 0;
+    }
+
+    /* 懸停時文字顯示 */
+    .chat-trigger:hover .chat-text {
+        opacity: 1;
+        max-width: 100px;
+        margin-left: 10px;
+    }
+
+    @keyframes bounce-subtle {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .chat-icon-circle svg {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        fill: currentColor;
+        transition: transform 0.4s;
+    }
+
+    /* 對話視窗本體 */
+    .chat-popup-window {
+        position: fixed;
+        bottom: 105px;
+        right: 25px;
+        width: 90vw;
+        max-width: 500px;
+        height: 480px;
+        max-height: calc(100vh - 140px);
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(40px) scale(0.9);
+        transform-origin: bottom right;
+        transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    /* 當 Checkbox 被勾選時顯示 */
+    #chat-logic:checked ~ .chat-popup-window {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+
+    #chat-logic:checked ~ .chat-trigger .chat-icon-circle {
+        background: ${activeColor};
+        width: 65px;
+    }
+    
+    #chat-logic:checked ~ .chat-trigger .chat-icon-circle .chat-text {
+        display: none;
+    }
+
+    #chat-logic:checked ~ .chat-trigger .chat-icon-circle svg {
+        transform: rotate(135deg);
+    }
+
+    .chat-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background-color: #ffffff;
+    }
+
+    .hide-chat-trigger {
+        display: none !important;
+    }
+</style>
+
+<input type="checkbox" id="chat-logic">
+
+<!-- 圖標按鈕 -->
+<label for="chat-logic" class="chat-trigger" id="chat-trigger-btn">
+    <div class="chat-icon-circle">
+        ${selectedSvgContent}
+        <span class="chat-text">${safeHoverText}</span>
+    </div>
+</label>
+
+<!-- 對話視窗 -->
+<div class="chat-popup-window">
+    <iframe
+        src="${safeChatbotUrl}"
+        class="chat-iframe"
+        title="Chatbot"
+        allow="microphone; camera; clipboard-read; clipboard-write;"
+    ></iframe>
+</div>
+
+<script>
+    (function() {
+        const chatbotUrlKeyword = "${escapeForJsString(chatbotUrl)}";
+
+        const currentUrl = window.location.href;
+        const triggerBtn = document.getElementById('chat-trigger-btn');
+
+        if (currentUrl.includes(chatbotUrlKeyword)) {
+            triggerBtn.classList.add('hide-chat-trigger');
+            console.log("偵測到在 Chatbot 頁面，已隱藏浮動圖示。");
+        }
+    })();
+<\/script>`;
+            } else {
+                // B 模式：點擊跳新頁 (完全復原原汁原味範本 B，僅帶入動態圖示填充與跳轉網址)
+                let bSvgContent = `<svg width="30" height="30" viewBox="0 0 24 24" style="fill: white;">
+        <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="3s" repeatCount="indefinite"></animateTransform>
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 15.17V4h16v12z"></path>
+        </g>
+    </svg>`;
+
+                // 如果有非預設圖示，替換其內部路徑以保持 animateTransform 架構不毀損
+                if (currentIconKey !== 'bubble') {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = ICONS[currentIconKey];
+                    const pathHtml = tempDiv.querySelector('path')?.outerHTML || '';
+                    const circleHtml = tempDiv.querySelector('circle')?.outerHTML || '';
+                    const lineHtml = tempDiv.querySelector('line')?.outerHTML || '';
+                    bSvgContent = `<svg width="30" height="30" viewBox="0 0 24 24" style="fill: white;">
+        <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="3s" repeatCount="indefinite"></animateTransform>
+            ${pathHtml}${circleHtml}${lineHtml}
+        </g>
+    </svg>`;
+                }
+
+                return `<a href="${safeChatbotUrl}" target="_blank" title="${safeHoverText}" style="
+    position: fixed; 
+    bottom: 25px; 
+    right: 25px; 
+    width: 60px; 
+    height: 60px; 
+    background: ${colorStart}; 
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    text-decoration: none; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2); 
+    z-index: 2147483647;
+    outline: none;
+   ">
+    
+    
+    ${bSvgContent}</a>`;
+            }
+        }
+
+        // 建立精美的官網模擬沙盒環境 (搭配全新藍白科技配色)
+        function buildSandboxPage(widgetHtml) {
+            return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>官網模擬環境</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .leaf-rounded {
+            border-top-left-radius: 1.5rem;
+            border-bottom-right-radius: 1.5rem;
+            border-top-right-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- 頂部模擬導航欄 (配合全站藍白) -->
+    <header class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2">
+            <div class="w-6 h-6 leaf-rounded bg-blue-600 flex items-center justify-center text-white text-[10px] font-bold">C</div>
+            <span class="font-black text-slate-900 tracking-tight text-xs md:text-sm">Client <span class="text-blue-600">Portal</span></span>
+        </div>
+        <div class="flex gap-4 text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+            <span class="hover:text-blue-600 cursor-pointer">Service</span>
+            <span class="hover:text-blue-600 cursor-pointer">About Us</span>
+        </div>
+    </header>
+
+    <!-- 模擬 Hero 頁面 -->
+    <main class="flex-grow flex flex-col justify-center items-center px-6 py-10 text-center max-w-xl mx-auto">
+        <span class="bg-blue-50 text-blue-800 font-extrabold px-3 py-1 rounded-full text-[9px] uppercase mb-4 tracking-wider border border-blue-100">Live Sandbox Preview</span>
+        <h1 class="text-xl md:text-2xl font-black tracking-tight text-slate-950 mb-3 leading-tight">
+            智能客服嵌入預覽區
+        </h1>
+        <p class="text-slate-500 text-[11px] md:text-xs leading-relaxed mb-6">
+            本區域為您的模擬官方網站，已與左側產生器的設定即時連動。
+            請將滑鼠移到或點擊右下角的 <strong>智能對話氣泡</strong> 來查看最新設計樣貌！
+        </p>
+        <div class="flex gap-2 justify-center w-full">
+            <button class="bg-blue-600 text-white font-bold text-[10px] px-5 py-2.5 leaf-rounded shadow-sm hover:bg-blue-700 transition">開始探索</button>
+            <button class="bg-white border border-slate-200 text-slate-600 font-bold text-[10px] px-5 py-2.5 leaf-rounded hover:bg-slate-50 transition">技術文件</button>
+        </div>
+    </main>
+
+    <!-- 模擬頁腳 -->
+    <footer class="bg-white border-t border-slate-100 text-[9px] text-slate-400 text-center py-4 font-mono">
+        &copy; 2026 Live Sandbox Environment. Powered by 懶得剛剛好.
+    </footer>
+
+    <!-- 注入產生的元件 -->
+    ${widgetHtml}
+
+</body>
+</html>`;
+        }
+
+        // 刷新即時更新與程式碼高亮
+        function updateWidget() {
+            const widgetHtml = buildWidgetHtml();
+            
+            // 1. 更新沙盒預覽
+            const iframe = document.getElementById('preview-sandbox');
+            if (iframe) {
+                const sandboxDoc = buildSandboxPage(widgetHtml);
+                iframe.srcdoc = sandboxDoc;
+            }
+
+            // 2. 更新輸出程式碼 (完全修復：將 code 元素完整替換並啟用 overflow 保護，不遮掩行數)
+            const codeContainer = document.getElementById('code-output-text');
+            if (codeContainer) {
+                codeContainer.innerHTML = highlightHTMLCode(widgetHtml);
+            }
+        }
+
+        function reloadPreview() {
+            updateWidget();
+            showToast('🔄 已重新整理官網模擬沙盒環境！', 'success');
+        }
+
+        // 程式碼高亮剖析器
+        function highlightHTMLCode(code) {
+            let escaped = escapeHtml(code);
+            escaped = escaped.replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="code-html-comment">$1</span>');
+            escaped = escaped.replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="code-html-comment">$1</span>');
+            escaped = escaped.replace(/(&lt;\/?(?:style|input|label|div|iframe|script|svg|path|circle|line|g|animateTransform|a|span)\b[^&]*?&gt;)/g, '<span class="code-html-tag">$1</span>');
+            escaped = escaped.replace(/("[^"]*")/g, '<span class="code-html-string">$1</span>');
+            escaped = escaped.replace(/(\.[a-zA-Z0-9_-]+|\#[a-zA-Z0-9_-]+)(?=\s*\{)/g, '<span class="code-css-selector">$1</span>');
+            escaped = escaped.replace(/(const|let|var|function|if|console|window|document)\b/g, '<span class="code-js-keyword">$1</span>');
+            return escaped;
+        }
+
+        function escapeHtml(html) {
+            return html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // 一鍵複製
+        function copyToClipboard() {
+            const rawCode = buildWidgetHtml();
+            const textarea = document.createElement('textarea');
+            textarea.value = rawCode;
+            textarea.style.position = 'fixed';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                const success = document.execCommand('copy');
+                if (success) {
+                    showToast('🎉 嵌入程式碼已拷貝成功！請直接貼至官網 &lt;/body&gt; 之前。', 'success');
+                } else {
+                    showToast('複製失敗，請手動圈選程式碼進行拷貝。', 'error');
+                }
+            } catch (err) {
+                showToast('瀏覽器不支援一鍵複製，請手動選取程式碼並複製。', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 下載 HTML 檔案
+        function downloadHtml() {
+            const rawCode = buildWidgetHtml();
+            const blob = new Blob([rawCode], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'chatbot-widget.html');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('💾 已成功將完整代碼下載為 chatbot-widget.html！', 'success');
+        }
+
+        // 精緻 Toast 通知 (套用不對稱圓角與全新湛藍色系)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-3 px-5 py-3.5 shadow-xl border text-[11px] font-bold transform translate-y-4 opacity-0 transition-all duration-300 ${
+                type === 'success' 
+                ? 'bg-blue-50 border-blue-100 text-blue-900' 
+                : 'bg-rose-50 border-rose-100 text-rose-800'
+            }`;
+            
+            // 讓通知框也具備極致的葉形圓角
+            toast.style.borderTopLeftRadius = '1rem';
+            toast.style.borderBottomRightRadius = '1rem';
+            toast.style.borderTopRightRadius = '0.25rem';
+            toast.style.borderBottomLeftRadius = '0.25rem';
+
+            const icon = type === 'success' 
+                ? '<i class="fa-solid fa-circle-check text-blue-600 text-sm"></i>'
+                : '<i class="fa-solid fa-circle-exclamation text-rose-600 text-sm"></i>';
+
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
